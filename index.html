@@ -32,6 +32,7 @@
     --maxw:1180px;
   }
   *,*::before,*::after{box-sizing:border-box;}
+  [hidden]{display:none!important;}
   html{scroll-behavior:smooth;}
   body{
     margin:0;
@@ -257,6 +258,14 @@
   .summary-empty{font-size:.9rem;color:var(--ink-soft);font-style:italic;padding:6px 0;}
 
   .confirm-actions{display:flex;flex-direction:column;gap:12px;}
+  .confirm-result{text-align:center;padding:22px 10px 8px;}
+  .confirm-result-icon{font-size:2.2rem;margin-bottom:8px;}
+  .confirm-result h4{margin-bottom:6px;}
+  .confirm-result-error h4{color:#a8433a;}
+  .confirm-fallback{text-align:center;font-size:.82rem;color:var(--ink-soft);margin-top:16px;}
+  .confirm-fallback a{color:var(--purple-deep);font-weight:600;text-decoration:none;}
+  .link-btn{background:none;border:none;padding:0;font:inherit;font-size:.82rem;color:var(--purple-deep);font-weight:600;cursor:pointer;text-decoration:underline;}
+  .btn-primary[disabled]{opacity:.7;cursor:wait;pointer-events:none;}
   .toast{
     position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
     background:var(--purple-darker);color:#fff;padding:13px 24px;border-radius:999px;
@@ -527,15 +536,27 @@
             <div class="summary-row"><span>Phone</span><span id="sumPhone">—</span></div>
           </div>
 
-          <div class="confirm-actions">
-            <a href="tel:01539739300" class="btn btn-primary btn-block" id="callBtn">📞 Call Bella's to Confirm</a>
-            <a href="https://www.instagram.com/bellasnailsandbeauty/" target="_blank" rel="noopener" class="btn btn-outline btn-block">📷 Message on Instagram</a>
-            <button class="btn btn-outline btn-block" id="copyBtn">📋 Copy Request Details</button>
+          <div class="confirm-actions" id="confirmActions">
+            <button class="btn btn-primary btn-block" id="submitBookingBtn">✨ Confirm Booking</button>
           </div>
+
+          <div class="confirm-result" id="confirmSuccess" hidden>
+            <div class="confirm-result-icon">🎉</div>
+            <h4>Booking request sent!</h4>
+            <p>Bella's has received your request and will confirm your exact appointment shortly.</p>
+          </div>
+
+          <div class="confirm-result confirm-result-error" id="confirmError" hidden>
+            <div class="confirm-result-icon">⚠️</div>
+            <h4>Couldn't send that automatically</h4>
+            <p>Please try again, or use one of the options below.</p>
+          </div>
+
+          <p class="confirm-fallback">Prefer to talk instead? <a href="tel:01539739300">Call 01539 739300</a> · <a href="https://www.instagram.com/bellasnailsandbeauty/" target="_blank" rel="noopener">Instagram</a> · <button type="button" id="copyBtn" class="link-btn">Copy details</button></p>
+
           <div class="btn-row">
             <button class="btn btn-outline btn-block" id="backStep2">← Back</button>
           </div>
-          <p style="text-align:center;font-size:.8rem;margin-top:16px;">This sends a request — Bella's will confirm your exact appointment by phone or Instagram.</p>
         </div>
 
       </div>
@@ -848,6 +869,57 @@ document.getElementById('copyBtn').addEventListener('click', async () => {
     showToast('Copied! Paste it into a message to Bella\'s.');
   } catch (e) {
     showToast('Could not copy — please note the details above.');
+  }
+});
+
+// ---- Submit booking request directly (no call/message required) ----
+const BOOKING_ENDPOINT = 'https://formsubmit.co/ajax/08ryanenglishby@gmail.com';
+const submitBookingBtn = document.getElementById('submitBookingBtn');
+const confirmActions = document.getElementById('confirmActions');
+const confirmSuccess = document.getElementById('confirmSuccess');
+const confirmError = document.getElementById('confirmError');
+
+submitBookingBtn.addEventListener('click', async () => {
+  const name = document.getElementById('bkName').value.trim();
+  const phone = document.getElementById('bkPhone').value.trim();
+  if (!name || !phone) {
+    showToast('Please add your name and phone number first.');
+    document.getElementById(name ? 'bkPhone' : 'bkName').focus();
+    return;
+  }
+
+  submitBookingBtn.disabled = true;
+  submitBookingBtn.textContent = 'Sending…';
+  confirmError.hidden = true;
+
+  const servicesText = selectedServices.length
+    ? selectedServices.map(s => `${s.name} (${s.priceLabel || fmt(s.price)})`).join(', ')
+    : '—';
+
+  try {
+    const res = await fetch(BOOKING_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        _subject: "New booking request — Bella's Nails and Beauty",
+        _template: 'table',
+        _captcha: 'false',
+        Services: servicesText,
+        Date: document.getElementById('sumDate').textContent,
+        Time: document.getElementById('sumTime').textContent,
+        Name: name,
+        Phone: phone,
+        Notes: document.getElementById('bkNotes').value.trim() || '—',
+      }),
+    });
+    if (!res.ok) throw new Error('Request failed: ' + res.status);
+
+    confirmActions.hidden = true;
+    confirmSuccess.hidden = false;
+  } catch (err) {
+    submitBookingBtn.disabled = false;
+    submitBookingBtn.textContent = '✨ Confirm Booking';
+    confirmError.hidden = false;
   }
 });
 
