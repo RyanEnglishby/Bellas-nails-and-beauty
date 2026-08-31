@@ -237,8 +237,14 @@
   .contact-item h4{margin:0 0 3px;font-size:.98rem;font-family:'Poppins',sans-serif;font-weight:600;color:var(--ink);}
   .contact-item a, .contact-item p{margin:0;font-size:.92rem;color:var(--ink-soft);text-decoration:none;}
   .contact-item a:hover{color:var(--purple-deep);}
-  .map-frame{border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-sm);border:1px solid var(--line);height:340px;}
-  .map-frame iframe{width:100%;height:100%;border:0;}
+  .map-card{
+    border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);border:1px solid var(--line);
+    min-height:340px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:36px 28px;background:linear-gradient(135deg,var(--lilac-a),var(--lilac-b));
+  }
+  .map-pin{font-size:2.6rem;margin-bottom:10px;}
+  .map-card h3{color:var(--purple-darker);margin-bottom:6px;}
+  .map-card p{color:var(--purple-darker);opacity:.85;margin-bottom:22px;}
   .social-row{display:flex;gap:10px;margin-top:18px;}
 
   /* Footer */
@@ -527,8 +533,11 @@
           <a href="#booking" class="btn btn-gold btn-sm">Book Now</a>
         </div>
       </div>
-      <div class="map-frame reveal">
-        <iframe src="https://www.google.com/maps?q=Bella%27s%20Nails%20and%20Beauty%2C%20Lowther%20Street%2C%20Kendal%2C%20LA9%204DH&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Map to Bella's Nails and Beauty"></iframe>
+      <div class="map-card reveal">
+        <div class="map-pin">📍</div>
+        <h3>Find us in Kendal</h3>
+        <p>Bella's Nails and Beauty<br>Lowther Street, Kendal, LA9 4DH</p>
+        <a href="https://www.google.com/maps/search/?api=1&query=Bella%27s+Nails+and+Beauty%2C+Lowther+Street%2C+Kendal%2C+LA9+4DH" target="_blank" rel="noopener" class="btn btn-gold">Get Directions →</a>
       </div>
     </div>
   </div>
