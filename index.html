@@ -203,6 +203,14 @@
   }
   .field input:focus, .field textarea:focus{outline:none;border-color:var(--purple);}
   .field-row{display:grid;grid-template-columns:1fr;gap:16px;}
+  .time-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+  .time-slot{
+    border:1.5px solid var(--line);background:var(--white);color:var(--ink);
+    padding:14px 4px;border-radius:var(--radius-sm);font-family:'Poppins',sans-serif;font-weight:600;
+    font-size:.9rem;cursor:pointer;transition:all .15s ease;
+  }
+  .time-slot:hover{border-color:var(--lilac-a);}
+  .time-slot.selected{background:linear-gradient(135deg,var(--purple),var(--purple-deep));color:#fff;border-color:transparent;box-shadow:var(--shadow-sm);}
 
   .btn-row{display:flex;gap:12px;margin-top:26px;}
   .btn-row .btn{flex:1;}
@@ -446,15 +454,13 @@
         <div class="booking-step" data-step="2">
           <h3 class="step-title">Pick a date &amp; time</h3>
           <p class="step-sub">Let us know when you'd like to come in — we'll confirm your exact slot.</p>
-          <div class="field-row">
-            <div class="field">
-              <label for="bkDate">Date</label>
-              <input type="date" id="bkDate">
-            </div>
-            <div class="field">
-              <label for="bkTime">Preferred time</label>
-              <input type="time" id="bkTime">
-            </div>
+          <div class="field">
+            <label for="bkDate">Date</label>
+            <input type="date" id="bkDate">
+          </div>
+          <div class="field">
+            <label>Choose a time</label>
+            <div class="time-grid" id="timeGrid"></div>
           </div>
           <div class="btn-row">
             <button class="btn btn-outline btn-block" id="backStep1">← Back</button>
@@ -701,13 +707,37 @@ document.getElementById('backStep1').addEventListener('click', () => showStep(1)
 document.getElementById('backStep2').addEventListener('click', () => showStep(2));
 
 const bkDate = document.getElementById('bkDate');
-const bkTime = document.getElementById('bkTime');
 bkDate.min = new Date().toISOString().slice(0, 10);
+
+const TIME_SLOTS = [
+  { value: '12:00', label: '12 PM' },
+  { value: '13:00', label: '1 PM' },
+  { value: '14:00', label: '2 PM' },
+  { value: '15:00', label: '3 PM' },
+  { value: '16:00', label: '4 PM' },
+  { value: '17:00', label: '5 PM' },
+  { value: '18:00', label: '6 PM' },
+];
+let selectedTime = null;
+const timeGrid = document.getElementById('timeGrid');
+TIME_SLOTS.forEach(slot => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'time-slot';
+  btn.textContent = slot.label;
+  btn.addEventListener('click', () => {
+    selectedTime = slot.value;
+    document.querySelectorAll('.time-slot').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    checkStep2();
+  });
+  timeGrid.appendChild(btn);
+});
+
 function checkStep2() {
-  document.getElementById('toStep3').disabled = !(bkDate.value && bkTime.value);
+  document.getElementById('toStep3').disabled = !(bkDate.value && selectedTime);
 }
 bkDate.addEventListener('input', checkStep2);
-bkTime.addEventListener('input', checkStep2);
 
 function renderServicesSummary() {
   const wrap = document.getElementById('sumServicesWrap');
@@ -734,8 +764,7 @@ function renderServicesSummary() {
 document.getElementById('toStep3').addEventListener('click', () => {
   const dateObj = new Date(bkDate.value + 'T00:00:00');
   const dateStr = dateObj.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const [h, m] = bkTime.value.split(':');
-  const timeStr = new Date(0,0,0,h,m).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' });
+  const timeStr = (TIME_SLOTS.find(s => s.value === selectedTime) || {}).label || '—';
   renderServicesSummary();
   document.getElementById('sumDate').textContent = dateStr;
   document.getElementById('sumTime').textContent = timeStr;
