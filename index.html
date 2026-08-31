@@ -212,6 +212,12 @@
   .summary-row:last-child{border-bottom:none;}
   .summary-row span:first-child{color:var(--ink-soft);}
   .summary-row span:last-child{font-weight:600;text-align:right;}
+  .summary-services{border-bottom:1px solid var(--line);margin-bottom:4px;padding-bottom:2px;}
+  .summary-svc-row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:.92rem;}
+  .summary-svc-row span:first-child{color:var(--ink);}
+  .summary-svc-row span:last-child{font-weight:600;color:var(--purple-deep);text-align:right;white-space:nowrap;}
+  .summary-total-row{display:flex;justify-content:space-between;padding:9px 0 8px;font-size:.98rem;font-weight:700;color:var(--purple-darker);}
+  .summary-empty{font-size:.9rem;color:var(--ink-soft);font-style:italic;padding:6px 0;}
 
   .confirm-actions{display:flex;flex-direction:column;gap:12px;}
   .toast{
@@ -422,8 +428,8 @@
 
         <!-- STEP 1 -->
         <div class="booking-step active" data-step="1">
-          <h3 class="step-title">Choose your service</h3>
-          <p class="step-sub">Tap a treatment to select it.</p>
+          <h3 class="step-title">Choose your services</h3>
+          <p class="step-sub">Tap all the treatments you'd like — you can pick more than one.</p>
           <div id="svcList"></div>
           <div class="btn-row">
             <button class="btn btn-primary btn-block" id="toStep2" disabled>Continue →</button>
@@ -470,7 +476,7 @@
           </div>
 
           <div class="summary-box">
-            <div class="summary-row"><span>Service</span><span id="sumService">—</span></div>
+            <div id="sumServicesWrap" class="summary-services"></div>
             <div class="summary-row"><span>Date</span><span id="sumDate">—</span></div>
             <div class="summary-row"><span>Time</span><span id="sumTime">—</span></div>
             <div class="summary-row"><span>Name</span><span id="sumName">—</span></div>
@@ -637,9 +643,12 @@ SERVICES.forEach((group, i) => {
   panelRow.appendChild(panel);
 });
 
-// ---- Render booking service list ----
+// ---- Render booking service list (multi-select) ----
 const svcList = document.getElementById('svcList');
-let selectedService = null;
+let selectedServices = [];
+function updateServiceGate() {
+  document.getElementById('toStep2').disabled = selectedServices.length === 0;
+}
 SERVICES.forEach((group, gi) => {
   const catDiv = document.createElement('div');
   catDiv.className = 'cat-group';
@@ -650,14 +659,18 @@ SERVICES.forEach((group, gi) => {
     opt.className = 'svc-option';
     opt.setAttribute('for', id);
     opt.innerHTML = `
-      <span class="svc-left"><input type="radio" name="service" id="${id}"><span class="svc-name">${item.name}</span></span>
+      <span class="svc-left"><input type="checkbox" id="${id}"><span class="svc-name">${item.name}</span></span>
       <span class="svc-price">${item.priceLabel || fmt(item.price)}</span>`;
-    const radio = opt.querySelector('input');
-    radio.addEventListener('change', () => {
-      document.querySelectorAll('.svc-option').forEach(o => o.classList.remove('selected'));
-      opt.classList.add('selected');
-      selectedService = `${item.name} (${group.cat}) — ${item.priceLabel || fmt(item.price)}`;
-      document.getElementById('toStep2').disabled = false;
+    const checkbox = opt.querySelector('input');
+    const entry = { name: item.name, cat: group.cat, price: item.price, priceLabel: item.priceLabel };
+    checkbox.addEventListener('change', () => {
+      opt.classList.toggle('selected', checkbox.checked);
+      if (checkbox.checked) {
+        selectedServices.push(entry);
+      } else {
+        selectedServices = selectedServices.filter(s => s !== entry);
+      }
+      updateServiceGate();
     });
     catDiv.appendChild(opt);
   });
@@ -687,12 +700,34 @@ function checkStep2() {
 bkDate.addEventListener('input', checkStep2);
 bkTime.addEventListener('input', checkStep2);
 
+function renderServicesSummary() {
+  const wrap = document.getElementById('sumServicesWrap');
+  wrap.innerHTML = '';
+  if (selectedServices.length === 0) {
+    wrap.innerHTML = '<div class="summary-empty">No services selected</div>';
+    return;
+  }
+  let total = 0;
+  let hasRange = false;
+  selectedServices.forEach(s => {
+    const row = document.createElement('div');
+    row.className = 'summary-svc-row';
+    row.innerHTML = `<span>${s.name}</span><span>${s.priceLabel || fmt(s.price)}</span>`;
+    wrap.appendChild(row);
+    if (s.priceLabel) { hasRange = true; } else { total += s.price; }
+  });
+  const totalRow = document.createElement('div');
+  totalRow.className = 'summary-total-row';
+  totalRow.innerHTML = `<span>Estimated total</span><span>${fmt(total)}${hasRange ? ' +' : ''}</span>`;
+  wrap.appendChild(totalRow);
+}
+
 document.getElementById('toStep3').addEventListener('click', () => {
   const dateObj = new Date(bkDate.value + 'T00:00:00');
   const dateStr = dateObj.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const [h, m] = bkTime.value.split(':');
   const timeStr = new Date(0,0,0,h,m).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' });
-  document.getElementById('sumService').textContent = selectedService || '—';
+  renderServicesSummary();
   document.getElementById('sumDate').textContent = dateStr;
   document.getElementById('sumTime').textContent = timeStr;
   updateNameSummary();
@@ -707,8 +742,11 @@ document.getElementById('bkName').addEventListener('input', updateNameSummary);
 document.getElementById('bkPhone').addEventListener('input', updateNameSummary);
 
 function buildSummaryText() {
+  const svcLines = selectedServices.length
+    ? selectedServices.map(s => `  - ${s.name} (${s.priceLabel || fmt(s.price)})`).join('\n')
+    : '  - (none selected)';
   return `Booking request for Bella's Nails and Beauty\n` +
-    `Service: ${document.getElementById('sumService').textContent}\n` +
+    `Services:\n${svcLines}\n` +
     `Date: ${document.getElementById('sumDate').textContent}\n` +
     `Time: ${document.getElementById('sumTime').textContent}\n` +
     `Name: ${document.getElementById('bkName').value || '—'}\n` +
