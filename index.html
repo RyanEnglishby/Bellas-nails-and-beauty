@@ -552,7 +552,10 @@
             <p>Please try again, or use one of the options below.</p>
           </div>
 
-          <p class="confirm-fallback">Prefer to talk instead? <a href="tel:01539739300">Call 01539 739300</a> · <a href="https://www.instagram.com/bellasnailsandbeauty/" target="_blank" rel="noopener">Instagram</a> · <button type="button" id="copyBtn" class="link-btn">Copy details</button></p>
+          <p style="text-align:center;margin-top:14px;">
+            <button type="button" id="toggleFallback" class="link-btn" style="font-size:.8rem;">Prefer to call or message instead?</button>
+          </p>
+          <p class="confirm-fallback" id="confirmFallback" hidden>Call <a href="tel:01539739300">01539 739300</a> · <a href="https://www.instagram.com/bellasnailsandbeauty/" target="_blank" rel="noopener">Instagram</a> · <button type="button" id="copyBtn" class="link-btn">Copy details</button></p>
 
           <div class="btn-row">
             <button class="btn btn-outline btn-block" id="backStep2">← Back</button>
@@ -920,7 +923,16 @@ submitBookingBtn.addEventListener('click', async () => {
     submitBookingBtn.disabled = false;
     submitBookingBtn.textContent = '✨ Confirm Booking';
     confirmError.hidden = false;
+    confirmFallback.hidden = false;
+    toggleFallback.hidden = true;
   }
+});
+
+const toggleFallback = document.getElementById('toggleFallback');
+const confirmFallback = document.getElementById('confirmFallback');
+toggleFallback.addEventListener('click', () => {
+  confirmFallback.hidden = false;
+  toggleFallback.hidden = true;
 });
 
 // ---- Reveal on scroll ----
